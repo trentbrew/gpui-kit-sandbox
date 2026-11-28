@@ -1,9 +1,15 @@
 # GPUI Kit sandbox
 
 A disposable lab bench for [GPUI Kit](https://gpui-kit.com) 0.11.0 — the
-component layer over Zed's GPUI. It is not wired into TurtleOS, Omarchy, or
-Quickshell. The point is to answer questions about ergonomics, rendering, input,
-and theming before any of it is considered for real surfaces.
+component layer over Zed's GPUI. It is not wired into TurtleOS or Quickshell.
+The point is to answer questions about ergonomics, rendering, input, and
+theming before any of it is considered for real surfaces.
+
+The app reads the active Omarchy palette from
+`~/.local/state/omarchy/current/theme/colors.toml` and projects it onto GPUI
+Kit's theme, so the showcase is tinted by whatever `omarchy theme set` last
+applied. It follows live theme switches within about two seconds, and the
+header has a manual reload button.
 
 There are two older experiments next door: `../gpui-playground` (vanilla GPUI,
 one commit) and `../gpui-scaffold` (vanilla GPUI, multi-view scaffold). This one
@@ -13,6 +19,8 @@ is specifically **gpui-kit**, and it is intentionally small.
 
 ```sh
 cargo run
+SHOWCASE_TAB=2 cargo run   # 0 controls, 1 inputs, 2 feedback, 3 data
+cargo test                 # palette parsing and theme mapping
 ```
 
 The first build compiles GPUI and its dependency graph and takes a while on this
@@ -20,14 +28,18 @@ The first build compiles GPUI and its dependency graph and takes a while on this
 dev profile drops debuginfo, which keeps memory and disk use down. If the build
 stalls or the desktop gets sluggish, lower `jobs` to 1.
 
-On Omarchy the new window is tiled by the compositor, so the requested 900x640
+On Omarchy the new window is tiled by the compositor, so the requested 980x760
 centered bounds are ignored; toggle it floating if you want a predictable
 window. The surface sets `app_id = "gpui-kit-sandbox"` and the title
-`GPUI Kit sandbox`, so Hyprland rules can match it.
+`GPUI Kit × Omarchy`, so Hyprland rules can match it.
 
 Verified 2026-11-27 on this machine: clean `cargo check`, ~7 min first build,
-~114 MB idle RSS, Wayland + Asahi Vulkan, keyboard focus order, light/dark
-theme switching, and input→echo updates all worked.
+~114 MB idle RSS, Wayland + Asahi Vulkan, keyboard focus order, and input→echo
+updates all worked. The palette matched Catppuccin Mocha (dark), Catppuccin
+Latte (light), and Claude (dark) across runs, including the alert, tag, progress,
+and avatar colours. A live switch from Catppuccin Latte to Claude dark was
+observed in a running window, so the 2s generation poll did repaint without a
+restart. The header reload button shares the same code path.
 
 Optional backends/features:
 
@@ -49,16 +61,30 @@ cargo check --all-targets
 - Asahi: `/usr/share/vulkan/icd.d/asahi_icd.aarch64.json` provides
   `libvulkan_asahi.so`. If the window fails to open, check that first.
 
+## Showcase
+
+Four tabs, all rendered from live GPUI Kit components:
+
+- **Controls** — button variants and sizes, checkbox, switch, radio group, tags,
+  badges, and the add-row state demo.
+- **Inputs** — single-line input with a live echo subscription, auto-growing
+  textarea, and a disabled input bound to the same state.
+- **Feedback** — alert variants, determinate and indeterminate progress,
+  spinner, skeleton, avatars, and a badge overlay.
+- **Data** — the active Omarchy theme as a description list, accordion, and
+  separators.
+
 ## What to probe
 
 - **Text/IME:** type a CJK string, emoji, and a combining character in the input;
   confirm pre-edit and commit behave, then paste multi-line text.
-- **Focus:** Tab through the theme button, add-row button, input, checkbox, and
-  switch. Check the focus ring and that Space/Enter activate controls.
-- **Theming:** toggle light/dark and watch whether the input, focus ring, and
-  muted rows all follow the theme tokens.
-- **State:** add rows, type, toggle controls; check that unrelated redraws do not
-  reset `InputState` or lose focus.
+- **Focus:** Tab through the tabs, buttons, input, textarea, checkbox, switch,
+  and radio group. Check the focus ring and that Space/Enter activate controls.
+- **Theming:** run `omarchy theme set cyberpunk` while the app is open; confirm
+  the backgrounds, accent, borders, tags, and alerts all change within ~2s. Then
+  try a light theme and check that text/foreground contrast still works.
+- **State:** add rows, type, toggle controls, switch tabs; check that unrelated
+  redraws do not reset `InputState` or lose focus.
 - **Cost:** `ps -o rss,comm -C gpui-kit-sandbox`, and compare startup and input
   latency to Quickshell.
 - **Accessibility:** run the app under Orca and see what the checkbox, switch,
@@ -67,6 +93,10 @@ cargo check --all-targets
 
 ## Known edges
 
+- Omarchy defines roughly twenty colours; GPUI Kit exposes over a hundred
+  tokens. The mapping is deliberate but heuristic: borders are foreground at 15%
+  alpha, hovers/actives are lightened/darkened accent, and secondary surfaces use
+  `lighter_background`. A theme with unusual contrast may need per-token tweaks.
 - GPUI Kit `0.11.0` pins GPUI snapshot `gpui-pre = 0.3.14`. Treat the API as
   pre-1.0; do not copy code between Kit releases without checking the migration.
 - Linux screen capture is not available in GPUI. Layer-shell support exists in

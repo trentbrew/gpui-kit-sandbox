@@ -6,6 +6,7 @@ publish = false
 
 [dependencies]
 gpui-kit = "0.11.0"
+smol = "2"
 
 [features]
 gpui-fast = ["gpui-kit/gpui-fast"]
