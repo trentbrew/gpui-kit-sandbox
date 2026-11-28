@@ -1,0 +1,4 @@
+[build]
+# Two parallel rustc jobs is the practical ceiling on this 8 GiB machine
+# while a desktop session is running.
+jobs = 2
